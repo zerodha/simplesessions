@@ -15,8 +15,8 @@ var (
 	// Error codes for store errors. This should match the codes
 	// defined in the /simplesessions package exactly.
 	ErrInvalidSession = &Err{code: 1, msg: "invalid session"}
-	ErrAssertType     = &Err{code: 2, msg: "assertion failed"}
-	ErrNil            = &Err{code: 3, msg: "nil returned"}
+	ErrNil            = &Err{code: 2, msg: "nil returned"}
+	ErrAssertType     = &Err{code: 3, msg: "assertion failed"}
 )
 
 type Err struct {

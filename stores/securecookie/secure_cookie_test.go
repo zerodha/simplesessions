@@ -356,3 +356,10 @@ func TestError(t *testing.T) {
 	assert.Equal(t, 1, err.Code())
 	assert.Equal(t, "test", err.Error())
 }
+
+func TestErrorCodes(t *testing.T) {
+	// These have to match the codes in the simplesessions package.
+	assert.Equal(t, 1, ErrInvalidSession.Code())
+	assert.Equal(t, 2, ErrNil.Code())
+	assert.Equal(t, 3, ErrAssertType.Code())
+}

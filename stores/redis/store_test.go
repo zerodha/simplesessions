@@ -165,6 +165,18 @@ func TestGetAll(t *testing.T) {
 	assert.Equal(t, val2, value2)
 }
 
+func TestGetAllInvalidSession(t *testing.T) {
+	str := New(context.TODO(), getRedisClient())
+	_, err := str.GetAll("testid_getall_unknown")
+	assert.ErrorIs(t, err, ErrInvalidSession)
+
+	// A new session without any fields is valid.
+	assert.NoError(t, str.Create("testid_getall_empty"))
+	vals, err := str.GetAll("testid_getall_empty")
+	assert.NoError(t, err)
+	assert.Empty(t, vals)
+}
+
 func TestSet(t *testing.T) {
 	// Test should only set in internal map and not in redis
 	var (

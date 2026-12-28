@@ -159,7 +159,7 @@ func (s *Session) deleteCache(key ...string) {
 func (s *Session) Cache() error {
 	all, err := s.manager.store.GetAll(s.id)
 	if err != nil {
-		return err
+		return errAs(err)
 	}
 
 	s.cacheMux.Lock()

@@ -133,6 +133,10 @@ func (s *Store) GetAll(id string) (map[string]interface{}, error) {
 		return nil, err
 	}
 
+	if _, ok := vals[defaultSessKey]; !ok {
+		return nil, ErrInvalidSession
+	}
+
 	// Convert results to type `map[string]interface{}`
 	out := make(map[string]interface{})
 	for k, v := range vals {
