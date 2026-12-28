@@ -226,6 +226,12 @@ func TestClearCookie(t *testing.T) {
 	assert.True(t, receCk.Expires.UnixNano() < time.Now().UnixNano())
 }
 
+// storeErr is an error with a code, as the stores return it.
+type storeErr int
+
+func (e storeErr) Error() string { return "store error" }
+func (e storeErr) Code() int     { return int(e) }
+
 func TestCacheAll(t *testing.T) {
 	str := newMockStore()
 	str.data = map[string]interface{}{
@@ -241,6 +247,11 @@ func TestCacheAll(t *testing.T) {
 	str.err = errors.New("store error")
 	err = sess.Cache()
 	assert.ErrorIs(t, str.err, err)
+	assert.Nil(t, sess.cache)
+
+	// A store's own error is mapped like in GetAll.
+	str.err = storeErr(1)
+	assert.Equal(t, ErrInvalidSession, sess.Cache())
 	assert.Nil(t, sess.cache)
 
 	// Test without error.
