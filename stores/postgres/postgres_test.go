@@ -315,3 +315,36 @@ func TestError(t *testing.T) {
 	assert.Equal(t, 1, err.Code())
 	assert.Equal(t, "test", err.Error())
 }
+
+func TestDeleteMultipleKeys(t *testing.T) {
+	id, _ := generateID()
+	assert.NoError(t, st.Create(id))
+	assert.NoError(t, st.SetMulti(id, map[string]interface{}{
+		"a": map[string]interface{}{"b": "nested"}, "b": "x", "c": "y",
+	}))
+
+	// Every listed key is deleted. Keys that don't exist are ignored.
+	assert.NoError(t, st.Delete(id, "a", "b", "missing"))
+	all, err := st.GetAll(id)
+	assert.NoError(t, err)
+	assert.Equal(t, map[string]interface{}{"c": "y"}, all)
+}
+
+func TestGetMultiMissingKey(t *testing.T) {
+	id, _ := generateID()
+	assert.NoError(t, st.Create(id))
+	assert.NoError(t, st.Set(id, "a", "x"))
+
+	vals, err := st.GetMulti(id, "missing", "a")
+	assert.NoError(t, err)
+	assert.Equal(t, map[string]interface{}{"a": "x", "missing": nil}, vals)
+}
+
+func TestGetInvalidSession(t *testing.T) {
+	_, err := st.Get("unknown", "a")
+	assert.ErrorIs(t, err, ErrInvalidSession)
+	_, err = st.GetMulti("unknown", "a")
+	assert.ErrorIs(t, err, ErrInvalidSession)
+	_, err = st.GetAll("unknown")
+	assert.ErrorIs(t, err, ErrInvalidSession)
+}
