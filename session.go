@@ -66,11 +66,19 @@ func (s *Session) WriteCookie(id string) error {
 
 // ClearCookie sets the cookie's expiry to one day prior to clear it.
 func (s *Session) ClearCookie() error {
+	// Browsers identify a cookie by name, domain and path, so the clearing
+	// cookie has to carry the same attributes as the one WriteCookie set.
 	ck := &http.Cookie{
-		Name:  s.manager.opts.Cookie.Name,
-		Value: "",
-		// Set expiry to previous date to clear it from browser
+		Name:     s.manager.opts.Cookie.Name,
+		Value:    "",
+		Domain:   s.manager.opts.Cookie.Domain,
+		Path:     s.manager.opts.Cookie.Path,
+		Secure:   s.manager.opts.Cookie.IsSecure,
+		HttpOnly: s.manager.opts.Cookie.IsHTTPOnly,
+		SameSite: s.manager.opts.Cookie.SameSite,
+		// Set expiry to previous date to clear it from browser.
 		Expires: time.Now().AddDate(0, 0, -1),
+		MaxAge:  -1,
 	}
 
 	// Call `SetCookie` callback to write cookie to response

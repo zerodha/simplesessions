@@ -224,6 +224,44 @@ func TestClearCookie(t *testing.T) {
 	assert.True(t, isCb)
 	assert.Equal(t, "", receCk.Value)
 	assert.True(t, receCk.Expires.UnixNano() < time.Now().UnixNano())
+	assert.Equal(t, -1, receCk.MaxAge)
+}
+
+// The clearing cookie must carry the same name, domain and path as the
+// cookie WriteCookie set, or the browser will not delete the session cookie.
+func TestClearCookieMatchesWriteCookieAttributes(t *testing.T) {
+	mgr := New(Options{
+		Cookie: CookieOptions{
+			Name:       "somename",
+			Domain:     "abc.xyz",
+			Path:       "/abc/xyz",
+			IsHTTPOnly: true,
+			IsSecure:   true,
+			SameSite:   http.SameSiteLaxMode,
+			MaxAge:     time.Hour,
+		},
+	})
+	mgr.UseStore(newMockStore())
+
+	var receCk *http.Cookie
+	mgr.SetCookieHooks(nil, func(ck *http.Cookie, w interface{}) error {
+		receCk = ck
+		return nil
+	})
+
+	sess, err := mgr.NewSession(nil, nil)
+	assert.NoError(t, err)
+
+	assert.NoError(t, sess.ClearCookie())
+	assert.Equal(t, "", receCk.Value)
+	assert.Equal(t, mgr.opts.Cookie.Name, receCk.Name)
+	assert.Equal(t, mgr.opts.Cookie.Domain, receCk.Domain)
+	assert.Equal(t, mgr.opts.Cookie.Path, receCk.Path)
+	assert.Equal(t, mgr.opts.Cookie.IsSecure, receCk.Secure)
+	assert.Equal(t, mgr.opts.Cookie.IsHTTPOnly, receCk.HttpOnly)
+	assert.Equal(t, mgr.opts.Cookie.SameSite, receCk.SameSite)
+	assert.Equal(t, -1, receCk.MaxAge)
+	assert.True(t, receCk.Expires.Before(time.Now()))
 }
 
 func TestCacheAll(t *testing.T) {
