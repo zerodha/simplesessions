@@ -104,9 +104,6 @@ func (s *Store) Create(id string) error {
 func (s *Store) Get(id, key string) (interface{}, error) {
 	vals, err := s.GetAll(id)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, ErrInvalidSession
-		}
 		return nil, err
 	}
 
@@ -118,7 +115,7 @@ func (s *Store) Get(id, key string) (interface{}, error) {
 	return v, nil
 }
 
-// GetMulti gets a map for values for multiple keys. If a key doesn't exist, it returns ErrFieldNotFound.
+// GetMulti gets a map for values for multiple keys. If a key doesn't exist, its value is nil.
 func (s *Store) GetMulti(id string, keys ...string) (map[string]interface{}, error) {
 	vals, err := s.GetAll(id)
 	if err != nil {
@@ -127,11 +124,7 @@ func (s *Store) GetMulti(id string, keys ...string) (map[string]interface{}, err
 
 	out := make(map[string]interface{}, len(keys))
 	for _, k := range keys {
-		v, ok := vals[k]
-		if !ok {
-			return nil, nil
-		}
-		out[k] = v
+		out[k] = vals[k]
 	}
 
 	return out, err
@@ -142,6 +135,9 @@ func (s *Store) GetAll(id string) (map[string]interface{}, error) {
 	var b []byte
 	err := s.q.get.QueryRow(id, s.opt.TTL.Seconds()).Scan(&b)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrInvalidSession
+		}
 		return nil, err
 	}
 
@@ -389,7 +385,7 @@ func (s *Store) prepareQueries() (*queries, error) {
 		return nil, err
 	}
 
-	q.delete, err = s.db.Prepare(fmt.Sprintf("UPDATE %s SET data = data #- $2 WHERE id=$1", s.opt.Table))
+	q.delete, err = s.db.Prepare(fmt.Sprintf("UPDATE %s SET data = data - $2::TEXT[] WHERE id=$1", s.opt.Table))
 	if err != nil {
 		return nil, err
 	}
